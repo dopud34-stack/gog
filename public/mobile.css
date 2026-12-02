@@ -1,0 +1,1045 @@
+/* ==========================================================================
+   GILDED KNIGHT — MOBILE LAYER
+   Everything here is scoped to html.mobile, so desktop play is untouched.
+   JS (mobile.js) keeps these variables current:
+     --f    font factor      (1 on a 390px-tall phone, grows on tablets)
+     --ts   touch scale      (button size, includes the player's size setting)
+     --tOp  touch opacity    (player setting)
+   ========================================================================== */
+
+html.mobile {
+  --f: 1;
+  --ts: 1;
+  --tOp: 0.7;
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  padding: 0;
+}
+html.mobile,
+html.mobile body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: #000;
+}
+html.mobile #wrap {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+html.mobile #stage {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  transition: none;
+  background: #000;
+}
+html.mobile #stage.res-changing {
+  box-shadow: none;
+}
+/* the canvas is letter-boxed to 16:9 by JS (onFit) so the HUD is never stretched */
+html.mobile #c {
+  position: absolute;
+  width: auto;
+  height: auto;
+  left: 0;
+  top: 0;
+  image-rendering: auto;
+}
+html.mobile button,
+html.mobile select,
+html.mobile input {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+html.mobile #fpsCounter {
+  display: none;
+  top: max(8px, var(--sat));
+  bottom: auto;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  padding: 2px 8px;
+  margin: 0;
+  pointer-events: none;
+}
+html.mobile body.show-fps #fpsCounter {
+  display: block;
+}
+
+/* ---- rotate-to-landscape gate ---- */
+#rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #050409;
+  color: var(--bone);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: Georgia, serif;
+}
+#rotate .rot-icon {
+  font-size: 64px;
+  color: var(--gold);
+  animation: rotHint 2.2s ease-in-out infinite;
+}
+#rotate .rot-title {
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  margin-top: 14px;
+  font-weight: 700;
+}
+#rotate .rot-sub {
+  font-size: 13px;
+  margin-top: 8px;
+  color: #8f846d;
+}
+@keyframes rotHint {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-90deg);
+  }
+}
+@media (orientation: portrait) {
+  html.mobile #rotate {
+    display: flex;
+  }
+}
+
+/* ==========================================================================
+   MENUS
+   ========================================================================== */
+html.mobile .hide {
+  display: none !important;
+}
+html.mobile .ov {
+  padding: 0;
+}
+html.mobile #openCoop,
+html.mobile #openPvp {
+  display: none !important; /* local multiplayer is desktop-only */
+}
+html.mobile .account-screen {
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+html.mobile .account-card {
+  width: min(430px, calc(100% - 24px)); max-height: calc(100% - 24px);
+  overflow: auto; padding: 27px 30px 24px;
+}
+html.mobile .account-card h2 { font-size: 24px; }
+html.mobile #accountForm { gap: 10px; }
+
+html.mobile .account-screen {
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+html.mobile .account-card {
+  width: min(430px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 27px 30px 24px;
+}
+html.mobile .account-card h2 {
+  font-size: 24px;
+}
+html.mobile #accountForm {
+  gap: 10px;
+}
+
+/* ---- title ---- */
+html.mobile .main-menu {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: max(12px, var(--sat)) max(26px, var(--sar)) max(12px, var(--sab))
+    max(26px, var(--sal));
+  box-sizing: border-box;
+}
+html.mobile .menu-vignette {
+  display: none;
+}
+html.mobile .menu-brand {
+  position: static;
+  width: auto;
+  flex: 1 1 45%;
+  min-width: 0;
+}
+html.mobile .brand-kicker {
+  font-size: calc(var(--f) * 10px);
+}
+html.mobile .menu-brand h1 {
+  font-size: calc(var(--f) * 52px);
+  margin-top: 6px;
+}
+html.mobile .brand-rule {
+  width: 60%;
+  margin: 14px 0 8px;
+}
+html.mobile .menu-brand p {
+  width: auto;
+  max-width: 24em;
+  font-size: calc(var(--f) * 12px);
+  line-height: 1.5;
+}
+html.mobile .main-actions {
+  position: static;
+  width: min(48%, calc(var(--f) * 400px));
+  flex: 0 0 auto;
+  gap: 8px;
+}
+html.mobile .menu-btn {
+  font-size: calc(var(--f) * 15px);
+  min-height: 48px;
+  padding: 8px 14px 8px 18px;
+  border-left-width: 3px;
+  background: linear-gradient(90deg, rgba(20, 16, 26, 0.9), rgba(9, 7, 13, 0.55));
+  transition: none;
+}
+html.mobile .menu-btn span {
+  font-size: calc(var(--f) * 10.5px);
+  margin-top: 3px;
+  line-height: 1.25;
+}
+html.mobile .menu-btn:active {
+  border-left-color: #e2c477;
+  background: linear-gradient(90deg, rgba(104, 76, 30, 0.55), rgba(12, 8, 16, 0.2));
+}
+html.mobile .menu-btn.primary {
+  padding-left: 22px;
+}
+html.mobile .menu-footer {
+  left: max(26px, var(--sal));
+  right: max(26px, var(--sar));
+  bottom: max(8px, var(--sab));
+  font-size: calc(var(--f) * 11px);
+  justify-content: flex-start;
+}
+html.mobile .menu-footer span:last-child {
+  display: none;
+}
+html.mobile #mute {
+  display: none;
+}
+html.mobile body[data-title="1"] #mute {
+  display: block;
+  position: fixed;
+  left: auto;
+  bottom: auto;
+  top: max(10px, var(--sat));
+  right: max(14px, var(--sar));
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+  z-index: 8;
+}
+
+/* ---- shared sub-screen frame ---- */
+html.mobile .sub-screen {
+  padding: max(8px, var(--sat)) max(14px, var(--sar)) max(8px, var(--sab))
+    max(14px, var(--sal));
+  box-sizing: border-box;
+  align-items: stretch;
+  justify-content: stretch;
+}
+html.mobile .screen-panel {
+  width: 100%;
+  height: 100%;
+  padding: 8px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: none;
+  min-height: 0;
+}
+html.mobile .screen-head {
+  height: auto;
+  flex: none;
+  margin: 0 0 6px;
+  align-items: center;
+}
+html.mobile .screen-head span {
+  font-size: calc(var(--f) * 10px);
+}
+html.mobile .screen-head h2 {
+  font-size: calc(var(--f) * 22px);
+  margin: 2px 0 0;
+}
+html.mobile .back-btn {
+  font-size: calc(var(--f) * 12px);
+  min-height: 42px;
+  min-width: 84px;
+  padding: 8px 16px;
+}
+html.mobile .back-btn:active {
+  color: #fff0c5;
+  border-color: #c9a45a;
+}
+html.mobile .loadout-grid h3,
+html.mobile .shop-grid h3 {
+  font-size: calc(var(--f) * 12px);
+  margin-bottom: 6px;
+}
+html.mobile .loadout-grid h3 small {
+  font-size: calc(var(--f) * 10px);
+}
+
+/* ---- single player: boss strip ---- */
+html.mobile .boss-panel .boss-grid {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 6px;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+html.mobile .boss-grid .card {
+  flex: 0 0 calc(var(--f) * 150px);
+  width: calc(var(--f) * 150px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+  min-height: 0;
+}
+html.mobile .boss-grid .card .pic {
+  height: auto;
+  flex: 1 1 0;
+  min-height: 60px;
+}
+html.mobile .boss-grid .card .cn {
+  font-size: calc(var(--f) * 13px);
+  padding: 6px 8px 0;
+  flex: none;
+}
+html.mobile .boss-grid .card .cs {
+  font-size: calc(var(--f) * 10px);
+  min-height: 0;
+  padding: 3px 8px 7px;
+  flex: none;
+  line-height: 1.3;
+}
+html.mobile .boss-grid .card:active {
+  border-color: #e2c477;
+}
+html.mobile .reward-note {
+  flex: none;
+  margin-top: 6px;
+  font-size: calc(var(--f) * 11px);
+  letter-spacing: 0.1em;
+}
+html.mobile .reward-note b {
+  margin: 0 10px;
+}
+
+/* ---- champion & build ---- */
+html.mobile .loadout-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 12px;
+}
+html.mobile .loadout-grid > section {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+html.mobile .hero-picks {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 6px;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+html.mobile .hero-picks .card {
+  flex: 0 0 calc(var(--f) * 112px);
+  width: calc(var(--f) * 112px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+html.mobile .hero-picks .card .pic {
+  height: auto;
+  flex: 1 1 0;
+  min-height: 50px;
+}
+html.mobile .hero-picks .card .cn {
+  font-size: calc(var(--f) * 11px);
+  padding: 5px 6px 0;
+  flex: none;
+}
+html.mobile .hero-picks .card .cs {
+  font-size: calc(var(--f) * 9px);
+  min-height: 0;
+  padding: 2px 6px 6px;
+  flex: none;
+  line-height: 1.25;
+}
+html.mobile .build-side {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-left: 12px;
+  padding-right: 4px;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+html.mobile .relic-slots {
+  gap: 7px;
+}
+html.mobile .relic-slot {
+  height: calc(var(--f) * 62px);
+  font-size: calc(var(--f) * 10px);
+}
+html.mobile .relic-slot b {
+  font-size: calc(var(--f) * 10px);
+  margin-top: 3px;
+}
+html.mobile .relic-slot small {
+  font-size: calc(var(--f) * 8px);
+}
+html.mobile .crystal {
+  width: calc(var(--f) * 22px);
+  height: calc(var(--f) * 26px);
+}
+html.mobile .build-stats {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 8px 0;
+}
+html.mobile .build-stat {
+  font-size: calc(var(--f) * 9px);
+  padding: 4px 2px;
+}
+html.mobile .build-stat b {
+  font-size: calc(var(--f) * 12px);
+}
+html.mobile .relic-inventory {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  grid-auto-rows: minmax(calc(var(--f) * 44px), auto);
+  gap: 6px;
+  padding-right: 0;
+}
+html.mobile .inv-relic {
+  font-size: calc(var(--f) * 10.5px);
+  padding: 6px;
+  min-height: 44px;
+}
+html.mobile .loadout-help {
+  font-size: calc(var(--f) * 10px);
+  margin: 6px 0 4px;
+  line-height: 1.35;
+}
+
+/* ---- relic shop ---- */
+html.mobile .shop-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  display: grid;
+  grid-template-columns: 0.78fr 1.22fr;
+  gap: 14px;
+}
+html.mobile .shop-grid > section {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+html.mobile .reliquary {
+  padding-right: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  justify-content: flex-start;
+}
+html.mobile .coin-line {
+  font-size: calc(var(--f) * 11px);
+  flex: none;
+}
+html.mobile .coin-line b {
+  font-size: calc(var(--f) * 22px);
+}
+html.mobile .spin-crystal {
+  width: calc(var(--f) * 70px);
+  height: calc(var(--f) * 84px);
+  margin: 6px 0 4px;
+  flex: none;
+}
+html.mobile .spin-crystal em {
+  font-size: calc(var(--f) * 26px);
+}
+html.mobile .spin-result {
+  font-size: calc(var(--f) * 12px);
+  min-height: calc(var(--f) * 32px);
+  flex: none;
+  line-height: 1.3;
+}
+html.mobile #spinRelic {
+  font-size: calc(var(--f) * 15px);
+  min-height: 48px;
+  width: 100%;
+  padding: 10px 8px;
+  margin-top: 4px;
+  flex: none;
+}
+html.mobile .rates {
+  font-size: calc(var(--f) * 10px);
+  margin-top: 8px;
+  flex: none;
+}
+html.mobile .shop-title-row {
+  flex: none;
+  margin-bottom: 4px;
+}
+html.mobile .scroll-controls {
+  display: none; /* finger scrolling replaces the arrow buttons */
+}
+html.mobile .shop-list {
+  height: auto;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  mask-image: none;
+  -webkit-mask-image: none;
+  scroll-behavior: auto;
+  padding-bottom: 6px;
+}
+html.mobile .shop-list,
+html.mobile .shop-inventory,
+html.mobile .relic-inventory,
+html.mobile .build-side,
+html.mobile .reliquary {
+  scrollbar-width: none;
+}
+html.mobile .shop-list::-webkit-scrollbar,
+html.mobile .shop-inventory::-webkit-scrollbar,
+html.mobile .build-side::-webkit-scrollbar,
+html.mobile .reliquary::-webkit-scrollbar,
+html.mobile .boss-grid::-webkit-scrollbar,
+html.mobile .hero-picks::-webkit-scrollbar {
+  display: none;
+}
+html.mobile .rarity-heading {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-size: calc(var(--f) * 11px);
+}
+html.mobile .shop-relic {
+  min-height: calc(var(--f) * 48px);
+  padding: 6px;
+}
+html.mobile .shop-relic b {
+  font-size: calc(var(--f) * 11px);
+}
+html.mobile .shop-relic span {
+  font-size: calc(var(--f) * 10px);
+}
+html.mobile .shop-note {
+  display: none;
+}
+html.mobile .shop-grid > section:last-child h3:last-of-type {
+  margin-top: 6px;
+  flex: none;
+}
+html.mobile .shop-inventory {
+  height: calc(var(--f) * 100px);
+  max-height: none;
+  flex: none;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  grid-auto-rows: minmax(calc(var(--f) * 46px), auto);
+}
+html.mobile .sell-btn {
+  font-size: calc(var(--f) * 10.5px);
+  min-height: 44px;
+}
+html.mobile .empty-state {
+  font-size: calc(var(--f) * 11px);
+}
+
+/* ---- options ---- */
+html.mobile #settings,
+html.mobile #pause {
+  padding: max(8px, var(--sat)) max(14px, var(--sar)) max(8px, var(--sab))
+    max(14px, var(--sal));
+  box-sizing: border-box;
+}
+html.mobile #settings .panel {
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 10px 18px 0;
+  box-shadow: none;
+}
+html.mobile #settings .panel h2 {
+  font-size: calc(var(--f) * 22px);
+  margin-bottom: 8px;
+}
+/* keyboard / mouse / gamepad / console settings make no sense on a phone */
+html.mobile .control-player,
+html.mobile .khead,
+html.mobile #keyTable,
+html.mobile #capPad,
+html.mobile #bindMsg,
+html.mobile .controller-options,
+html.mobile .console-option,
+html.mobile #resetBinds,
+html.mobile .performance-note,
+html.mobile .video-options label:first-child {
+  display: none !important;
+}
+html.mobile .vols {
+  flex-direction: column;
+  gap: 8px;
+  font-size: calc(var(--f) * 13px);
+  margin-bottom: 6px;
+}
+html.mobile .vols label,
+html.mobile .video-options label,
+html.mobile .m-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+html.mobile .vols input {
+  width: 55%;
+  height: 34px;
+}
+html.mobile .video-options {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-size: calc(var(--f) * 13px);
+  margin: 6px 0;
+}
+html.mobile .video-options select {
+  font-size: calc(var(--f) * 14px);
+  min-height: 42px;
+  min-width: 55%;
+  padding: 6px 10px;
+}
+.m-section {
+  display: none;
+}
+html.mobile .m-section {
+  display: block;
+  border-top: 1px solid #342b20;
+  margin-top: 6px;
+  padding-top: 6px;
+  font-size: calc(var(--f) * 13px);
+  color: var(--gold);
+  font-weight: 700;
+}
+html.mobile .m-section h3 {
+  margin: 4px 0 2px;
+  font-size: calc(var(--f) * 12px);
+  letter-spacing: 0.2em;
+  color: #c9a45a;
+}
+html.mobile .m-row input[type="range"] {
+  width: 55%;
+  height: 34px;
+  accent-color: #c9a45a;
+}
+html.mobile .m-row input[type="checkbox"] {
+  width: 28px;
+  height: 28px;
+  accent-color: #c9a45a;
+}
+html.mobile .m-row button.go {
+  margin: 0;
+  padding: 8px 18px;
+  font-size: calc(var(--f) * 12px);
+}
+html.mobile .m-note {
+  font-size: calc(var(--f) * 10.5px);
+  color: #8f846d;
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 0 0 6px;
+}
+html.mobile #settings .btns {
+  position: sticky;
+  bottom: 0;
+  margin: 8px -18px 0;
+  padding: 8px 18px max(8px, var(--sab));
+  background: linear-gradient(rgba(7, 5, 11, 0), rgba(7, 5, 11, 0.98) 24%);
+}
+html.mobile #settings button.go.small,
+html.mobile #closeSettings {
+  font-size: calc(var(--f) * 15px);
+  min-height: 46px;
+  min-width: 160px;
+  margin-top: 0;
+}
+
+/* ---- pause + end ---- */
+html.mobile .panel.narrow {
+  width: min(340px, 92%);
+  padding: 14px 18px;
+}
+html.mobile .panel.narrow h2 {
+  font-size: calc(var(--f) * 24px);
+}
+html.mobile .btns.col {
+  gap: 10px;
+}
+html.mobile .btns.col button.go {
+  font-size: calc(var(--f) * 15px);
+  min-height: 48px;
+  margin-top: 0;
+}
+html.mobile #end h2 {
+  font-size: calc(var(--f) * 40px);
+}
+html.mobile #end p {
+  font-size: calc(var(--f) * 14px);
+}
+html.mobile #end button.go {
+  font-size: calc(var(--f) * 14px);
+  min-height: 46px;
+  padding: 8px 22px;
+}
+html.mobile .relic-toast {
+  font-size: calc(var(--f) * 13px);
+  padding: 10px 20px;
+}
+html.mobile button.go {
+  box-shadow: 0 0 0 2px #3b2a0e;
+}
+html.mobile button.go.alt {
+  box-shadow: 0 0 0 2px var(--gold-dim);
+}
+
+/* ==========================================================================
+   IN-FIGHT TOUCH CONTROLS
+   Left thumb: floating stick (move + crouch).  Right thumb: action arc.
+   ========================================================================== */
+html.mobile #pauseBtn {
+  position: fixed;
+  top: max(8px, var(--sat));
+  right: max(10px, var(--sar));
+  bottom: auto;
+  left: auto;
+  width: 44px;
+  height: 44px;
+  font-size: 14px;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0.85;
+}
+html.mobile #touch {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  display: none;
+}
+html.mobile body[data-ui="play"] #touch {
+  display: block;
+}
+html.mobile #touch .tb {
+  display: flex;
+}
+html.mobile #bl,
+html.mobile #br,
+html.mobile #bdn {
+  display: none !important; /* replaced by the floating stick */
+}
+html.mobile #tzone {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40%;
+  height: 78%;
+  pointer-events: auto;
+  touch-action: none;
+}
+html.mobile #stick {
+  position: absolute;
+  pointer-events: none;
+  width: calc(var(--ts) * 128px);
+  height: calc(var(--ts) * 128px);
+  margin: calc(var(--ts) * -64px) 0 0 calc(var(--ts) * -64px);
+  border-radius: 50%;
+  border: 2px solid rgba(201, 164, 90, 0.7);
+  background: radial-gradient(circle, rgba(10, 7, 14, 0.35), rgba(10, 7, 14, 0.62));
+  opacity: calc(var(--tOp) * 0.8);
+  transition: opacity 0.12s;
+}
+html.mobile #stick.idle {
+  opacity: calc(var(--tOp) * 0.45);
+}
+html.mobile #stick .arr {
+  position: absolute;
+  color: rgba(236, 220, 176, 0.75);
+  font: 700 calc(var(--ts) * 16px) Georgia, serif;
+  line-height: 1;
+}
+html.mobile #stick .arr.l {
+  left: calc(var(--ts) * 9px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+html.mobile #stick .arr.r {
+  right: calc(var(--ts) * 9px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+html.mobile #stick .arr.d {
+  bottom: calc(var(--ts) * 7px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+html.mobile #stick .arr.on {
+  color: #fff;
+  text-shadow: 0 0 8px #e2c477;
+}
+html.mobile #stick .knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--ts) * 54px);
+  height: calc(var(--ts) * 54px);
+  margin: calc(var(--ts) * -27px) 0 0 calc(var(--ts) * -27px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(236, 220, 176, 0.75), rgba(201, 164, 90, 0.42));
+  border: 2px solid rgba(236, 220, 176, 0.8);
+}
+html.mobile #tr {
+  position: absolute;
+  right: max(8px, var(--sar));
+  bottom: max(8px, var(--sab));
+  width: calc(var(--ts) * 236px);
+  height: calc(var(--ts) * 214px);
+  pointer-events: none;
+}
+html.mobile #tr .tb {
+  position: absolute;
+  left: auto;
+  top: auto;
+  pointer-events: auto;
+  touch-action: none;
+  opacity: var(--tOp);
+  border-radius: 50%;
+  padding: 0 2px;
+  box-sizing: border-box;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  font-size: calc(var(--ts) * 10px);
+  border-width: 2px;
+  background: rgba(10, 7, 14, 0.5);
+  -webkit-touch-callout: none;
+  transition: none;
+}
+html.mobile #tr .tb.on {
+  background: rgba(226, 196, 119, 0.55);
+  opacity: 1;
+  transform: scale(0.94);
+}
+html.mobile #tr #ba {
+  width: calc(var(--ts) * 86px);
+  height: calc(var(--ts) * 86px);
+  right: 0;
+  bottom: 0;
+  font-size: calc(var(--ts) * 12px);
+  border-color: rgba(242, 212, 143, 0.9);
+}
+html.mobile #tr #bj {
+  width: calc(var(--ts) * 60px);
+  height: calc(var(--ts) * 60px);
+  right: calc(var(--ts) * 4px);
+  bottom: calc(var(--ts) * 94px);
+}
+html.mobile #tr #bd {
+  width: calc(var(--ts) * 60px);
+  height: calc(var(--ts) * 60px);
+  right: calc(var(--ts) * 78px);
+  bottom: calc(var(--ts) * 66px);
+}
+html.mobile #tr #bp {
+  width: calc(var(--ts) * 60px);
+  height: calc(var(--ts) * 60px);
+  right: calc(var(--ts) * 94px);
+  bottom: 0;
+}
+html.mobile #tr #bb {
+  width: calc(var(--ts) * 50px);
+  height: calc(var(--ts) * 50px);
+  right: calc(var(--ts) * 166px);
+  bottom: 0;
+  font-size: calc(var(--ts) * 9px);
+}
+html.mobile #tr #bh {
+  width: calc(var(--ts) * 50px);
+  height: calc(var(--ts) * 50px);
+  right: calc(var(--ts) * 172px);
+  bottom: calc(var(--ts) * 58px);
+  font-size: calc(var(--ts) * 9px);
+}
+html.mobile #tr #bs1 {
+  width: calc(var(--ts) * 52px);
+  height: calc(var(--ts) * 52px);
+  right: calc(var(--ts) * 158px);
+  bottom: calc(var(--ts) * 118px);
+  font-size: calc(var(--ts) * 8.5px);
+}
+html.mobile #tr #bs2 {
+  width: calc(var(--ts) * 52px);
+  height: calc(var(--ts) * 52px);
+  right: calc(var(--ts) * 78px);
+  bottom: calc(var(--ts) * 136px);
+  font-size: calc(var(--ts) * 8.5px);
+}
+html.mobile #tr .tb.sk {
+  border-color: rgba(242, 212, 143, 0.85);
+}
+
+/* very short phones (iPhone SE class) */
+@media (max-height: 340px) {
+  html.mobile .menu-brand h1 {
+    font-size: calc(var(--f) * 40px);
+  }
+  html.mobile .menu-btn span {
+    display: none;
+  }
+  html.mobile .menu-btn {
+    min-height: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rotate .rot-icon {
+    animation: none;
+  }
+}
+
+/* ---- round-2 fixes from device-size screenshots ---- */
+html.mobile #settings .vols,
+html.mobile #settings .video-options {
+  font-size: calc(var(--f) * 13px);
+}
+html.mobile #settings .vols label,
+html.mobile #settings .video-options label,
+html.mobile #settings .m-row {
+  min-height: 38px;
+  font-size: calc(var(--f) * 13px);
+  font-weight: 700;
+}
+html.mobile #settings .vols input,
+html.mobile #settings .m-row input[type="range"] {
+  height: 30px;
+}
+html.mobile #settings .m-section {
+  margin-top: 2px;
+  padding-top: 4px;
+}
+html.mobile #settings .panel {
+  padding-bottom: 0;
+}
+html.mobile #settings .btns {
+  margin-top: 4px;
+  padding-top: 6px;
+}
+html.mobile .shop-inventory {
+  height: calc(var(--f) * 62px);
+}
+html.mobile .coin-line {
+  margin-top: 0;
+}
+
+/* Account screen */
+html.mobile .account-screen { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+html.mobile .account-card { width: min(430px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 27px 30px 24px; }
+html.mobile .account-card h2 { font-size: 24px; }
+html.mobile #accountForm { gap: 10px; }
+
+/* Online lobby mobile landscape */
+html.mobile .online-shell { width: calc(100% - 32px); height: calc(100% - 22px); margin: 11px auto; }
+html.mobile .online-head h2 { font-size: 21px; }
+html.mobile .online-head { padding-bottom: 8px; }
+html.mobile .lobby-browser { padding-top: 9px; }
+html.mobile .lobby-directory-head { margin-top: 9px; }
+html.mobile .lobby-list-card { grid-template-columns: 34px minmax(130px,1fr) 65px 65px 105px; min-height: 49px; padding: 5px 9px; }
+html.mobile .lobby-player-slots { gap: 10px; padding: 5px 2px 8px; }
+html.mobile .online-player-slot { gap: 10px; padding: 11px; }
+html.mobile .player-portrait { flex-basis: 78px; height: 102px; }
+html.mobile .player-slot-copy > b { font-size: 14px; }
+html.mobile .lobby-controls { grid-template-columns: 1fr 1fr 100px 120px; padding: 7px; }
+html.mobile .lobby-room-bar { padding: 5px 2px 7px; }
+html.mobile .create-card { max-height: calc(100% - 16px); overflow: auto; padding: 18px 25px; }
+html.mobile .create-card h3 { margin-bottom: 10px; font-size: 20px; }
+html.mobile .create-card label { margin-top: 8px; }
+html.mobile .match-picker { margin-bottom: 5px; padding: 5px 7px 6px; }
+html.mobile .match-picker-head { margin-bottom: 4px; }
+html.mobile .match-picker-head small { display: none; }
+html.mobile .match-picker-options { gap: 4px; }
+html.mobile .match-picker-option { height: 43px; }
+html.mobile .match-picker-option span { left: 3px; right: 3px; bottom: 3px; font-size: 6px; }
+html.mobile .match-picker-option i { top: 2px; right: 2px; width: 14px; height: 14px; font-size: 9px; }
+html.mobile .lobby-player-slots { min-height: 105px; }
+html.mobile .lobby-player-slots.slots-many { grid-template-rows: repeat(2, minmax(50px, 1fr)); gap: 5px; min-height: 102px; }
+html.mobile .slots-many .online-player-slot { padding: 5px 7px; gap: 6px; }
+html.mobile .slots-many .player-portrait { flex-basis: 42px; height: 50px; }
+html.mobile .slots-many .player-slot-copy > span { font-size: 6px; }
+html.mobile .slots-many .player-slot-copy > b { font-size: 10px; }
+html.mobile .slots-many .player-slot-copy > small { font-size: 7px; }
+html.mobile .slots-many .ready-check { width: 18px; height: 18px; font-size: 10px; }
+html.mobile .team-switch { right: 4px; bottom: 3px; padding: 2px 4px; font-size: 5px; }
+html.mobile .online-result-card { width: min(500px, calc(100% - 26px)); padding: 25px 32px; }
+html.mobile .online-result-card h2 { font-size: 36px; }
+html.mobile .player-ping { top: 5px; right: 6px; font-size: 8px; padding: 2px 5px; }
+html.mobile .online-match-notice { top: 10px; min-width: 280px; padding: 7px 12px; }
+html.mobile .player-name-option { padding: 7px 10px; margin: 5px 0; }
+html.mobile .moderation-screen { padding: 10px; }
+html.mobile .moderation-card { padding: 20px; }
+html.mobile .admin-card { max-height: calc(100vh - 12px); }
+html.mobile .report-player { left: 7px; bottom: 5px; font-size: 7px; }
